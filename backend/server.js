@@ -34,7 +34,7 @@ const app = express();
 // (usado no limite de tentativas de login). Sem proxy, deixe sem definir.
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 // CORS: em produção, CORS_ORIGIN lista os endereços do frontend que podem chamar a API
-// (separados por vírgula, ex.: https://flexwash.vercel.app). Sem a variável, libera qualquer
+// (separados por vírgula, ex.: https://projeto-flexwash-216.onrender.com). Sem a variável, libera qualquer
 // origem, como antes (útil no computador).
 const origensPermitidas = (process.env.CORS_ORIGIN || '')
   .split(',')

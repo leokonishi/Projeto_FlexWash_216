@@ -6,7 +6,7 @@ Tudo no plano gratuito:
 |---|---|---|
 | Banco MySQL | Aiven (já existe) | `mysql-xxxx.aivencloud.com:12345` |
 | Backend (Node/Express) | Render | `https://flexwash-api.onrender.com` |
-| Frontend (React/Vite) | Vercel | `https://flexwash.vercel.app` |
+| Frontend (React/Vite) | Render (Static Site) | `https://projeto-flexwash-216.onrender.com` |
 | E-mail (link de criar senha) | Brevo, pela API HTTP | remetente: o Gmail da loja |
 
 Ordem: backend primeiro (para ter a URL da API), depois o frontend (que precisa dessa URL no build), e por fim voltar ao Render para colocar a URL do frontend (CORS e links de e-mail).
@@ -41,30 +41,30 @@ Sem Blueprint: **New > Web Service**, Root Directory `backend`, Build `npm ci`, 
 
 > O plano gratuito "dorme" depois de 15 minutos sem uso; o primeiro acesso depois disso demora uns 50 segundos.
 
-## 4. Frontend na Vercel
+## 4. Frontend no Render (Static Site)
 
-1. Entre em https://vercel.com com a conta do GitHub.
-2. **Add New > Project**, escolha o repositório.
-3. **Root Directory**: `frontend` (o Vite é detectado sozinho).
-4. **Environment Variables**: `VITE_API_URL` = a URL do Render, sem barra no final.
-5. **Deploy**. O `vercel.json` já faz as rotas `/cliente/...` e `/gestao/...` abrirem ao recarregar a página.
+1. No Render, **New > Static Site**, escolha o repositório.
+2. **Root Directory**: `frontend`. **Build Command**: `npm ci && npm run build`. **Publish Directory**: `dist`.
+3. **Environment**: `VITE_API_URL` = a URL do backend no Render, sem barra no final. Opcional: `VITE_WHATSAPP_LOJA` com o WhatsApp da loja.
+4. **Redirects/Rewrites**: adicione a regra Source `/*`, Destination `/index.html`, Action **Rewrite**. Sem ela, recarregar a página em `/cliente/...` ou `/gestao/...` dá 404.
+5. **Create Static Site** e aguarde o build.
 
-> Mudou `VITE_API_URL` depois? Faça **Redeploy**: o valor entra no build.
+> Mudou `VITE_API_URL` depois? Faça **Manual Deploy > Clear build cache & deploy**: o valor entra no build.
 
 ## 5. Ligar um no outro
 
-No Render, em **Environment**, preencha com a URL da Vercel (sem barra no final) e salve:
-- `CORS_ORIGIN` = `https://flexwash.vercel.app` (mais de uma: separe por vírgula)
-- `APP_URL` = `https://flexwash.vercel.app` (usada no link do e-mail de criar senha)
+No Render, em **Environment**, preencha com a URL do frontend (sem barra no final) e salve:
+- `CORS_ORIGIN` = `https://projeto-flexwash-216.onrender.com` (mais de uma: separe por vírgula)
+- `APP_URL` = `https://projeto-flexwash-216.onrender.com` (usada no link do e-mail de criar senha)
 
 ## 6. Conferir
 
 - `/api/saude` responde `ok: true`.
-- Pela URL da Vercel: cadastro e login de cliente, login da equipe em `/gestao/login`, pátio, agendamento e histórico.
-- Cadastre um cliente no balcão com um e-mail seu e veja se o link de criar senha chega e abre na Vercel.
+- Pela URL do frontend: cadastro e login de cliente, login da equipe em `/gestao/login`, pátio, agendamento e histórico.
+- Cadastre um cliente no balcão com um e-mail seu e veja se o link de criar senha chega e abre no site.
 
 Problemas comuns:
-- **Erro de CORS no console do navegador**: `CORS_ORIGIN` diferente da URL da Vercel (confira https e barra no final).
+- **Erro de CORS no console do navegador**: `CORS_ORIGIN` diferente da URL do frontend (confira https e barra no final).
 - **`/api/saude` com `ok: false`**: variáveis `DB_*` erradas, ou o serviço da Aiven desligado (o plano gratuito desliga por inatividade; ligue de novo no painel).
 - **E-mail não chega**: veja o log do Render. `Brevo respondeu 401` é chave errada; `400` com "sender" é remetente não verificado.
 
