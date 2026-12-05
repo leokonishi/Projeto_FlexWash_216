@@ -1,5 +1,5 @@
 import React, { useState, useRef, lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LayoutGrid, Users, History, Package, Truck, UserCog, LogOut, Ticket, Wallet, CalendarDays, CheckCircle2, X, KeyRound, Car, Star } from 'lucide-react';
 
 // Importação dos Componentes Filhos (Padrão de Arquitetura Limpa)
@@ -20,6 +20,7 @@ import AlertasDevolucao from '../componentes/AlertasDevolucao';
 import ModalConfirmacao from '../componentes/ModalConfirmacao';
 import ModalMinhaSenha from '../componentes/ModalMinhaSenha';
 import Logo from '../componentes/ui/Logo';
+import PaginaErro from './PaginaErro';
 import { obterPerfil, obterSessao, encerrarSessao } from '../utils/sessao';
 
 // Abas do painel. `admin`: só aparece para o administrador.
@@ -39,7 +40,11 @@ const ABAS = [
 
 export default function PaginaAdmin() {
   const navigate = useNavigate();
-  const [abaAtiva, setAbaAtiva] = useState('inicio');
+  // A aba fica no endereço (/gestao?aba=clientes): dá para recarregar ou mandar o link.
+  // Aba que não existe -> erro 404; aba só de administrador aberta por funcionário -> erro 403.
+  const [parametros, setParametros] = useSearchParams();
+  const abaAtiva = parametros.get('aba') || 'inicio';
+  const setAbaAtiva = (id) => setParametros(id === 'inicio' ? {} : { aba: id }, { replace: true });
   const perfilUsuario = obterPerfil() || 'funcionario'; // lido do token, não do localStorage editável
   const ehAdmin = perfilUsuario === 'administrador';
   // Quem entrou (sessões antigas, sem nome no token, mostram o e-mail)
@@ -114,6 +119,10 @@ export default function PaginaAdmin() {
       </button>
     );
   };
+
+  const abaDoEndereco = ABAS.find(a => a.id === abaAtiva);
+  if (!abaDoEndereco) return <PaginaErro codigo={404} />;
+  if (abaDoEndereco.admin && !ehAdmin) return <PaginaErro codigo={403} area="admin" />;
 
   return (
     <div className="fw-app flex min-h-[100dvh]">

@@ -13,6 +13,7 @@ import TrocarSenhaObrigatoria from './paginas/gestao/TrocarSenhaObrigatoria';
 import EsqueletoAdmin from './paginas/pagina_admin'; // Este é o seu painel principal
 import RotaProtegida from './rotas_protegidas';
 import AvisoServidor from './componentes/ui/AvisoServidor';
+import PaginaErro from './paginas/PaginaErro';
 
 // Endereços antigos continuam funcionando: redireciona mantendo ?query e #hash
 // (ex.: link de "definir senha" já enviado ao cliente com ?token=...).
@@ -71,8 +72,8 @@ export default function App() {
         <Route path="/historico" element={<Redirecionar para="/gestao/historico" />} />
         <Route path="/gestao/LoginGestao" element={<Redirecionar para="/gestao/login" />} />
 
-        {/* Qualquer outro endereço cai na área do cliente */}
-        <Route path="*" element={<Navigate to="/cliente" replace />} />
+        {/* Qualquer outro endereço: link quebrado -> tela de erro 404 */}
+        <Route path="*" element={<PaginaErro codigo={404} />} />
       </Routes>
     </BrowserRouter>
   );
