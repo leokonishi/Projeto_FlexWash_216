@@ -46,30 +46,28 @@ A aplicação será utilizada no dia a dia da empresa, auxiliando no atendimento
 
 ## 🗄️ Arquitetura e Estrutura do Projeto
 
-O projeto utiliza React + Vite no frontend com estilização em Tailwind CSS e CSS modularizado por página, além de integração com API para persistência de dados e deploy configurado para a Vercel. O banco de dados relacional em MySQL foi modelado para abranger cadastros base, operações e o financeiro.
+O projeto utiliza React + Vite no frontend com estilização em Tailwind CSS e CSS modularizado por página, além de integração com API para persistência de dados e deploy no Render (frontend como Static Site e API como Web Service). O banco de dados relacional em MySQL foi modelado para abranger cadastros base, operações e o financeiro.
 
 ```text
 Projeto_FlexWash_216/
-├── public/                  # Ficheiros estáticos (favicon, ícones SVG)
-├── src/
-│   ├── assets/              # Imagens e recursos visuais
-│   ├── backend/             # Lógica de servidor, rotas e regras de negócio
-│   ├── config/
-│   │   └── api.js           # Configuração de conexão e endpoints da API[span_0](start_span)[span_0](end_span)
-│   ├── paginas/
-│   │   ├── gestao/          # Subpáginas e módulos administrativos[span_1](start_span)[span_1](end_span)
-│   │   ├── cadastro_cliente.jsx[span_2](start_span)[span_2](end_span)
-│   │   ├── Login.jsx[span_3](start_span)[span_3](end_span)
-│   │   ├── pagina_admin.jsx[span_4](start_span)[span_4](end_span)
-│   │   ├── pagina_cliente.jsx[span_5](start_span)[span_5](end_span)
-│   │   └── PaginaCliente.jsx[span_6](start_span)[span_6](end_span)
-│   ├── paginas_css/         # Folhas de estilo específicas por ecrã
-│   ├── App.jsx              # Componente principal e configuração de rotas
-│   ├── main.jsx             # Ponto de entrada da aplicação React
-│   └── rotas_protegidas.jsx # Controlo de autenticação e proteção de rotas
-├── index.html               # Estrutura HTML base[span_7](start_span)[span_7](end_span)
-├── package.json             # Dependências e scripts do projeto[span_8](start_span)[span_8](end_span)
-├── tailwind.config.js       # Configuração do Tailwind CSS[span_9](start_span)[span_9](end_span)
-├── vercel.json              # Configuração de rotas e deploy na Vercel[span_10](start_span)[span_10](end_span)
-├── vite.config.js           # Configuração do bundler Vite[span_11](start_span)[span_11](end_span)
-└── README.md                # Documentação técnica do projeto[span_12](start_span)[span_12](end_span)
+├── backend/                 # API Node.js + Express
+│   ├── config/              # Configuração do JWT
+│   ├── controllers/         # Lógica das rotas
+│   ├── endpoints/, routes/  # Rotas da API
+│   ├── middleware/          # Autenticação, perfis e limites de acesso
+│   ├── services/            # Regras de negócio (preços, agenda, comissões)
+│   ├── tests/               # Testes automatizados (node --test)
+│   └── server.js            # Ponto de entrada da API
+├── frontend/                # React + Vite (SPA)
+│   ├── public/              # Arquivos estáticos (favicon)
+│   └── src/
+│       ├── componentes/     # Componentes reutilizáveis
+│       ├── paginas/         # Telas do cliente e da gestão
+│       ├── utils/           # Chamadas à API, sessão, máscaras e datas
+│       ├── App.jsx          # Rotas (/cliente e /gestao)
+│       └── main.jsx         # Ponto de entrada do React
+├── docs/                    # Apresentação do projeto (PDF)
+├── render.yaml              # Blueprint do backend no Render
+├── DEPLOY.md                # Passo a passo da publicação
+└── README.md
+```

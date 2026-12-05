@@ -1,6 +1,6 @@
 import { lerToken, obterPerfil, obterSessao, encerrarSessao, rotaDeLogin } from './sessao';
 
-// Endereço do backend. Em produção vem de VITE_API_URL (definida no painel da Vercel ANTES do
+// Endereço do backend. Em produção vem de VITE_API_URL (definida no Static Site do Render ANTES do
 // build); no computador cai no localhost. A barra final é removida para não gerar "//api".
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').trim().replace(/\/+$/, '');
 
