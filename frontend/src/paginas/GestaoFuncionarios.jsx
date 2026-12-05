@@ -218,6 +218,11 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
     </div>
   );
 
+
+  // Funções do funcionário: coluna própria; no celular, embaixo do nome
+  const chipsFuncoes = (lista) => lista.map((fn, idx) => (
+    <span key={idx} className="rounded-md bg-tinta-100 px-2 py-0.5 text-xs font-medium text-tinta-700">{rotuloFuncao(fn)}</span>
+  ));
   return (
     <div className="mx-auto max-w-7xl">
       <CabecalhoPagina
@@ -314,8 +319,8 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
                   <tr>
                     <th>Funcionário</th>
                     <th className="hidden sm:table-cell">Contato</th>
-                    <th>Funções</th>
-                    <th className={verInativos ? 'hidden' : 'hidden md:table-cell'}>Comissão</th>
+                    <th className="hidden sm:table-cell">Funções</th>
+                    <th className={verInativos ? 'hidden' : 'hidden 2xl:table-cell'}>Comissão</th>
                     <th />
                   </tr>
                 </thead>
@@ -329,12 +334,13 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
                       <tr key={func.id}>
                         <td>
                           <div className="flex items-center gap-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-tinta-950 text-xs font-bold text-ouro-300">
+                            <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-tinta-950 text-xs font-bold text-ouro-300 sm:grid xl:hidden 2xl:grid">
                               {func.nome.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase()}
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-tinta-900">{func.nome}</p>
+                              <p className="min-w-28 font-semibold text-tinta-900">{func.nome}</p>
                               <p className="whitespace-nowrap text-xs text-tinta-500">{func.cpf}</p><p className="whitespace-nowrap text-xs text-tinta-500 sm:hidden">{func.telefone}</p>
+                              <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">{chipsFuncoes(listaFuncoes)}</div>
                               {verInativos && func.inativado_em && (
                                 <p className="whitespace-nowrap text-xs font-medium text-ouro-600">Inativo desde {new Date(func.inativado_em).toLocaleDateString('pt-BR')}</p>
                               )}
@@ -345,14 +351,10 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
                           <p className="whitespace-nowrap font-medium text-tinta-800">{func.telefone}</p>
                           <p className="text-xs text-tinta-500">{func.email}</p>
                         </td>
-                        <td>
-                          <div className="flex max-w-xs flex-wrap gap-1">
-                            {listaFuncoes.map((fn, idx) => (
-                              <span key={idx} className="rounded-md bg-tinta-100 px-2 py-0.5 text-xs font-medium text-tinta-700">{rotuloFuncao(fn)}</span>
-                            ))}
-                          </div>
+                        <td className="hidden sm:table-cell">
+                          <div className="flex max-w-xs flex-wrap gap-1">{chipsFuncoes(listaFuncoes)}</div>
                         </td>
-                        <td className={verInativos ? 'hidden' : 'hidden md:table-cell'}>
+                        <td className={verInativos ? 'hidden' : 'hidden 2xl:table-cell'}>
                           <span className="whitespace-nowrap rounded-full bg-ouro-50 px-2.5 py-1 text-xs font-semibold text-ouro-700 ring-1 ring-inset ring-ouro-200">Por serviço</span>
                         </td>
                         <td className="text-right">

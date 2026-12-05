@@ -237,6 +237,23 @@ export default function GestaoClientes({ abrirAlerta }) {
   
   const iniciais = (nome) => nome.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 
+
+  // Frota do cliente: coluna própria em telas bem largas; nas demais, embaixo do nome
+  const botaoFrota = (cliente) => {
+    const texto = cliente.frota > 0 ? `${cliente.frota} ${cliente.frota === 1 ? 'carro' : 'carros'}` : 'Sem carros';
+    if (verInativos) return <span className="whitespace-nowrap text-xs text-tinta-500">{texto}</span>;
+    return (
+      <button
+        onClick={() => setClienteSelecionadoFrota(cliente)}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          cliente.frota > 0 ? 'bg-marca-50 text-marca-700 hover:bg-marca-100' : 'bg-tinta-100 text-tinta-500 hover:bg-tinta-200'
+        }`}
+      >
+        <Car size={14} /> {texto}
+      </button>
+    );
+  };
+
   return (
     <div className="mx-auto max-w-7xl">
       <CabecalhoPagina titulo="Clientes" subtitulo="Cadastro de clientes, contatos e frotas de veículos." />
@@ -313,7 +330,7 @@ export default function GestaoClientes({ abrirAlerta }) {
                     <th>Cliente</th>
                     <th className="hidden sm:table-cell">Contato</th>
                     <th className="hidden 2xl:table-cell">Endereço</th>
-                    <th>Frota</th>
+                    <th className="hidden 2xl:table-cell">Frota</th>
                     <th className="text-right">Ações</th>
                   </tr>
                 </thead>
@@ -322,11 +339,12 @@ export default function GestaoClientes({ abrirAlerta }) {
                     <tr key={cliente.id}>
                       <td>
                         <div className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-marca-50 text-xs font-bold text-marca-700">{iniciais(cliente.nome)}</span>
+                          <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-marca-50 text-xs font-bold text-marca-700 sm:grid">{iniciais(cliente.nome)}</span>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-tinta-900">{cliente.nome}</p>
+                            <p className="min-w-32 font-semibold text-tinta-900">{cliente.nome}</p>
                             <p className="text-xs text-tinta-500">{cliente.cpf}</p><p className="flex items-center gap-1 text-xs text-tinta-500 sm:hidden">{cliente.telefone}{!verInativos && <BotaoWhatsApp compacto telefone={cliente.telefone} className="-my-2" mensagem={`Olá, ${primeiroNome(cliente.nome)}! Aqui é do lava-rápido.`} />}</p>
                             {verInativos && <p className="text-xs font-medium text-ouro-600">Inativo desde {dataCurta(cliente.inativado_em)}</p>}
+                            <div className="mt-1.5 2xl:hidden">{botaoFrota(cliente)}</div>
                           </div>
                         </div>
                       </td>
@@ -338,21 +356,8 @@ export default function GestaoClientes({ abrirAlerta }) {
                         {cliente.email && <p className="text-xs text-tinta-500">{cliente.email}</p>}
                       </td>
                       <td className="hidden max-w-[240px] truncate text-xs text-tinta-500 2xl:table-cell">{cliente.endereco || '—'}</td>
-                      <td>
-                        {verInativos ? (
-                          <span className="whitespace-nowrap text-xs text-tinta-500">
-                            {cliente.frota > 0 ? `${cliente.frota} ${cliente.frota === 1 ? 'carro' : 'carros'}` : 'Sem carros'}
-                          </span>
-                        ) : (
-                        <button
-                          onClick={() => setClienteSelecionadoFrota(cliente)}
-                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                            cliente.frota > 0 ? 'bg-marca-50 text-marca-700 hover:bg-marca-100' : 'bg-tinta-100 text-tinta-500 hover:bg-tinta-200'
-                          }`}
-                        >
-                          <Car size={14} /> {cliente.frota > 0 ? `${cliente.frota} ${cliente.frota === 1 ? 'carro' : 'carros'}` : 'Sem carros'}
-                        </button>
-                        )}
+                      <td className="hidden 2xl:table-cell">
+                        {botaoFrota(cliente)}
                       </td>
                       <td>
                         {verInativos ? (

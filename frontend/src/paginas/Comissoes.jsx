@@ -78,6 +78,16 @@ export default function Comissoes({ abrirAlerta }) {
 
   const semDados = !carregando && dados && (ehAdmin ? dados.servicos.length === 0 : dados.servicos.length === 0);
 
+
+  // Quem lavou o carro (o administrador pode corrigir). No celular aparece embaixo do veículo.
+  const equipeDoCarro = (s) => (ehAdmin ? (
+    <span className="flex items-center gap-1.5">
+      {s.equipe.length ? s.equipe.map((f) => f.nome).join(', ') : <span className="font-semibold text-ouro-700">Sem equipe</span>}
+      <button onClick={() => setEditando(s)} className="grid size-8 shrink-0 place-items-center rounded-md text-tinta-400 hover:bg-tinta-100 hover:text-tinta-800" title="Corrigir equipe" aria-label="Corrigir equipe">
+        <Pencil size={13} />
+      </button>
+    </span>
+  ) : s.equipe.join(', '));
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <CabecalhoPagina
@@ -149,34 +159,27 @@ export default function Comissoes({ abrirAlerta }) {
                 <table className="fw-tabela">
                   <thead>
                     <tr>
-                      <th>Dia</th>
+                      <th className="hidden sm:table-cell">Dia</th>
                       <th>Veículo</th>
-                      <th>Serviço</th>
-                      <th>Equipe</th>
-                      {ehAdmin && <th className="text-right">Serviços</th>}
+                      <th className="hidden md:table-cell">Serviço</th>
+                      <th className="hidden sm:table-cell">Equipe</th>
+                      {ehAdmin && <th className="hidden text-right lg:table-cell">Serviços</th>}
                       <th className="text-right">{ehAdmin ? 'Comissão' : 'Sua parte'}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {dados.servicos.map((s) => (
                       <tr key={s.id}>
-                        <td className="whitespace-nowrap">{dataBR(s.dia)}</td>
+                        <td className="hidden whitespace-nowrap sm:table-cell">{dataBR(s.dia)}</td>
                         <td>
-                          <p className="whitespace-nowrap font-semibold text-tinta-900">{s.veiculo}</p>
+                          <p className="min-w-32 font-semibold text-tinta-900">{s.veiculo}</p>
                           <span className="fw-placa text-xs">{s.placa}</span>
+                          <p className="mt-1 text-xs text-tinta-500 md:hidden"><span className="sm:hidden">{dataBR(s.dia)} · </span>{s.servico || 'Serviço avulso'}</p>
+                          <div className="mt-0.5 text-xs text-tinta-600 sm:hidden">{equipeDoCarro(s)}</div>
                         </td>
-                        <td className="text-sm">{s.servico || 'Serviço avulso'}</td>
-                        <td className="text-xs text-tinta-600">
-                          {ehAdmin ? (
-                            <span className="flex items-center gap-1.5">
-                              {s.equipe.length ? s.equipe.map((f) => f.nome).join(', ') : <span className="font-semibold text-ouro-700">Sem equipe</span>}
-                              <button onClick={() => setEditando(s)} className="grid size-7 shrink-0 place-items-center rounded-md text-tinta-400 hover:bg-tinta-100 hover:text-tinta-800" title="Corrigir equipe" aria-label="Corrigir equipe">
-                                <Pencil size={13} />
-                              </button>
-                            </span>
-                          ) : s.equipe.join(', ')}
-                        </td>
-                        {ehAdmin && <td className="whitespace-nowrap text-right">{moeda(s.valor_servicos)}</td>}
+                        <td className="hidden text-sm md:table-cell">{s.servico || 'Serviço avulso'}</td>
+                        <td className="hidden text-xs text-tinta-600 sm:table-cell">{equipeDoCarro(s)}</td>
+                        {ehAdmin && <td className="hidden whitespace-nowrap text-right lg:table-cell">{moeda(s.valor_servicos)}</td>}
                         <td className="whitespace-nowrap text-right font-semibold text-tinta-900">
                           {moeda(ehAdmin ? s.comissao_total : s.comissao)}
                           {ehAdmin && s.equipe.length > 1 && (

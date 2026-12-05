@@ -126,10 +126,10 @@ export default function GestaoAgenda({ abrirAlerta }) {
         <Secao titulo="Horários de início" icone={Clock}>
           <div className="flex flex-wrap gap-2">
             {form.horarios.map((h) => (
-              <span key={h} className="inline-flex items-center gap-1 rounded-full bg-tinta-100 py-1.5 pl-3.5 pr-1.5 text-sm font-semibold text-tinta-800">
+              <span key={h} className="inline-flex items-center gap-1 rounded-full bg-tinta-100 py-1 pl-3.5 pr-1 text-sm font-semibold text-tinta-800">
                 {h}
                 <button type="button" onClick={() => setForm((f) => ({ ...f, horarios: f.horarios.filter((x) => x !== h) }))}
-                  className="grid size-6 place-items-center rounded-full text-tinta-400 hover:bg-white hover:text-red-600" aria-label={`Remover ${h}`}>
+                  className="grid size-8 place-items-center rounded-full text-tinta-400 hover:bg-white hover:text-red-600" aria-label={`Remover ${h}`}>
                   <X size={13} />
                 </button>
               </span>

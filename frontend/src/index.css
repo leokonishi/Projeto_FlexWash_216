@@ -118,7 +118,7 @@
     @apply mb-1.5 block text-[13px] font-semibold text-tinta-700;
   }
   .fw-input {
-    @apply h-11 w-full rounded-xl border border-tinta-200 bg-white px-3.5 text-[15px] text-tinta-900
+    @apply h-11 w-full rounded-xl border border-tinta-200 bg-white px-3.5 text-base text-tinta-900 sm:text-[15px]
       placeholder:text-tinta-400 transition-[border-color,box-shadow] duration-150
       focus:border-marca-500 focus:outline-none focus:ring-4 focus:ring-marca-100
       disabled:bg-tinta-50 disabled:text-tinta-400;

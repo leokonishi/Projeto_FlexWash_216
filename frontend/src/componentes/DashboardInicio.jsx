@@ -301,7 +301,7 @@ export default function DashboardInicio({ perfilUsuario, abrirAlerta }) {
               <button
                 key={col.status}
                 onClick={() => setColunaCelular(col.status)}
-                className={`flex h-10 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all ${ativo ? 'bg-white text-tinta-950 shadow-sm' : 'text-tinta-500'}`}
+                className={`flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 text-xs font-semibold sm:gap-1.5 sm:text-[13px] transition-all ${ativo ? 'bg-white text-tinta-950 shadow-sm' : 'text-tinta-500'}`}
               >
                 {col.nome}
                 <span className={`min-w-5 rounded-full px-1.5 text-[11px] ${ativo ? col.cor : 'bg-tinta-200 text-tinta-600'}`}>{qtd}</span>
@@ -315,12 +315,12 @@ export default function DashboardInicio({ perfilUsuario, abrirAlerta }) {
             {[0, 1, 2].map(i => <div key={i} className="h-56 animate-pulse rounded-2xl bg-tinta-100" />)}
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {COLUNAS.map(col => {
               const itens = listaPatio.filter(i => i.status === col.status);
               const Icone = col.icone;
               return (
-                <div key={col.status} className={`rounded-3xl bg-tinta-100/70 p-3 ring-1 ring-tinta-200/60 ${colunaCelular === col.status ? '' : 'hidden lg:block'}`}>
+                <div key={col.status} className={`min-w-0 rounded-3xl bg-tinta-100/70 p-3 ring-1 ring-tinta-200/60 ${colunaCelular === col.status ? '' : 'hidden lg:block'}`}>
                   <div className="mb-3 hidden items-center justify-between px-1 lg:flex">
                     <span className="flex items-center gap-2 text-sm font-bold text-tinta-800">
                       <Icone size={16} className="text-tinta-500" /> {col.nome}

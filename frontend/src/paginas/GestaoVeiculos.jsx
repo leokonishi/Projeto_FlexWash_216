@@ -76,7 +76,7 @@ export default function GestaoVeiculos({ abrirAlerta }) {
         ) : (
           <>
             {/* Celular */}
-            <ul className="divide-y divide-tinta-100 md:hidden">
+            <ul className="divide-y divide-tinta-100 lg:hidden">
               {veiculos.map((v) => (
                 <li key={v.id} className="px-4 py-3.5">
                   <div className="flex items-start gap-3">
@@ -102,7 +102,7 @@ export default function GestaoVeiculos({ abrirAlerta }) {
             </ul>
 
             {/* Computador */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="fw-tabela">
                 <thead>
                   <tr><th>Veículo</th><th>Dono</th><th>Lavagens</th><th /></tr>
@@ -111,7 +111,7 @@ export default function GestaoVeiculos({ abrirAlerta }) {
                   {veiculos.map((v) => (
                     <tr key={v.id}>
                       <td>
-                        <p className="whitespace-nowrap font-semibold text-tinta-900">{v.marca} {v.modelo}</p>
+                        <p className="min-w-40 font-semibold text-tinta-900">{v.marca} {v.modelo}</p>
                         <div className="mt-1 flex items-center gap-2 text-xs text-tinta-500"><span className="fw-placa">{v.placa}</span> {v.cor} · {v.porte}</div>
                       </td>
                       <td>
