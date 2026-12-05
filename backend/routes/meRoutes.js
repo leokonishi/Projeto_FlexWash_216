@@ -97,7 +97,9 @@ router.post('/me/veiculos', async (req, res) => {
         });
     } catch (erro) {
         if (erro.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ erro: 'Esta placa já está cadastrada no sistema.' });
+            // Não revela o dono para o cliente (privacidade). Comprou o carro de outro
+            // cliente? A loja transfere mantendo o histórico.
+            return res.status(409).json({ erro: 'Esta placa já está cadastrada no FlexWash. Se você comprou este carro de outro cliente, peça na loja a transferência para a sua conta.' });
         }
         console.error('Erro ao cadastrar veículo do cliente:', erro);
         res.status(500).json({ erro: 'Erro ao cadastrar o veículo.' });

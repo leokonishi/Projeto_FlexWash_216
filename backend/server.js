@@ -22,6 +22,7 @@ const logisticaRoutes = require('./routes/logisticaRoutes');
 const promocoesRoutes = require('./routes/promocoesRoutes');
 const comissoesRoutes = require('./routes/comissoesRoutes');
 const agendaAdminRoutes = require('./routes/agendaAdminRoutes');
+const devolucoesRoutes = require('./routes/devolucoesRoutes');
 
 // IMPORTAÇÃO DA PASTA 'endpoints' (Rota de serviços do cliente)
 
@@ -94,6 +95,7 @@ app.use('/api/execucoes', escolher((req) => {
   if (req.method === 'DELETE') return soAdmin;
   return equipe;
 }));
+app.use('/api/devolucoes', escolher((req) => (req.path.startsWith('/alertas') ? soAdmin : equipe))); // avaliações: equipe; alertas de devolução recusada: admin
 app.use('/api/funcionario', ...equipe); // comissões e tarefas do funcionário logado
 app.use('/api/admin', ...soAdmin);      // relatórios financeiros
 
@@ -120,6 +122,7 @@ app.use('/api', promocoesRoutes); // /api/admin/promocoes e /api/admin/movimento
 app.use('/api', veiculoRoutes);
 app.use('/api', agendaAdminRoutes); // /api/admin/agenda (dias, horários, vagas e feriados)
 app.use('/api', comissoesRoutes); // /api/admin/comissoes e /api/funcionario/comissoes
+app.use('/api', devolucoesRoutes); // /api/me/devolucoes (cliente confirma, recusa e avalia) e /api/devolucoes (equipe)
 
 // ==========================================
 // 4b. ERROS GERAIS: sempre JSON, sem expor detalhes internos

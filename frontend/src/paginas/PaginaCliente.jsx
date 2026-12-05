@@ -7,6 +7,7 @@ import EscolhaVeiculoCliente from '../componentes/configCliente/EscolhaVeiculoCl
 import EscolhaLevaTrasCliente from '../componentes/configCliente/EscolhaLevaTrasCliente';
 import EscolhaHorarioCliente from '../componentes/configCliente/EscolhaHorarioCliente';
 import FidelidadeCliente from '../componentes/configCliente/FidelidadeCliente';
+import ConfirmarDevolucao from '../componentes/configCliente/ConfirmarDevolucao';
 import Logo from '../componentes/ui/Logo';
 import BadgeStatus from '../componentes/ui/BadgeStatus';
 import { apiFetch, API_URL } from '../utils/api';
@@ -388,6 +389,9 @@ export default function PaginaCliente() {
             </ul>
           )}
         </section>
+
+        {/* Carro devolvido: confirmar em 24 h (ou recusar) e avaliar */}
+        <ConfirmarDevolucao atualizarSinal={ultimosAgendamentos.filter(i => i.status === 'Finalizado').map(i => `${i.id}:${i.logistica_status || ''}`).join(',')} />
 
         {/* Promoção relâmpago e programa de fidelidade */}
         <FidelidadeCliente aoUsarCupom={iniciarAgendamento} />
