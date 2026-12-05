@@ -4,13 +4,14 @@ const validar = require('../services/validacao');
 const { esquecerUsuario } = require('../middleware/auth');
 const bcrypt = require('bcrypt');
 const db = require('../bd');
+const senhaProvisoria = require('../services/senhaProvisoria');
 
 // 1. CAMADA DE DADOS COM PROMISES (Compatível com mysql2/promise)
 const FuncionarioDB = {
   // situacao: 'ativos' (padrão), 'inativos' (aba "Inativos") ou 'todos' (filtro do Histórico)
   listarApenasFuncionarios: async (situacao = 'ativos') => {
     const sql = `
-      SELECT id, nome, cpf, email, telefone, funcoes, perfil, criado_em, ativo, inativado_em
+      SELECT id, nome, cpf, email, telefone, funcoes, perfil, criado_em, ativo, inativado_em, senha_provisoria
       FROM funcionarios 
       WHERE perfil = 'funcionario' AND ativo IN (?, ?)
       ORDER BY ativo DESC, nome ASC
@@ -28,8 +29,8 @@ const FuncionarioDB = {
 
   inserir: async (dados) => {
     const sql = `
-      INSERT INTO funcionarios (nome, cpf, email, telefone, funcoes, senha, perfil)
-      VALUES (?, ?, ?, ?, ?, ?, 'funcionario')
+      INSERT INTO funcionarios (nome, cpf, email, telefone, funcoes, senha, perfil, senha_provisoria)
+      VALUES (?, ?, ?, ?, ?, ?, 'funcionario', 1)
     `;
     const valores = [
       dados.nome,
@@ -63,7 +64,7 @@ router.get('/funcionarios', async (req, res) => {
     const ehAdmin = req.usuarioLogado?.perfil === 'administrador';
     const listaFormatada = lista.map((item) => {
       const funcoes = item.funcoes ? item.funcoes.split(',').map((f) => f.trim()) : [];
-      if (ehAdmin) return { ...item, funcoes };
+      if (ehAdmin) return { ...item, funcoes, senha_provisoria: Number(item.senha_provisoria) === 1 };
       return { id: item.id, nome: item.nome, perfil: item.perfil, ativo: item.ativo, funcoes };
     });
 
@@ -121,7 +122,8 @@ router.post('/funcionarios', async (req, res) => {
         email,
         telefone,
         funcoes: listaFuncoes,
-        perfil: 'funcionario'
+        perfil: 'funcionario',
+        senha_provisoria: true
       }
     });
   } catch (erro) {
@@ -140,6 +142,7 @@ function lerFuncoes(funcoes) {
 }
 
 // EDITAR FUNCIONÁRIO (PUT) - só administrador. Senha é opcional: em branco mantém a atual.
+// Senha nova digitada pelo administrador vira provisória: o funcionário troca no próximo login.
 router.put('/funcionarios/:id', async (req, res) => {
   const listaFuncoes = lerFuncoes(req.body.funcoes);
   let nome, cpf, email, telefone, senha = '';
@@ -169,7 +172,7 @@ router.put('/funcionarios/:id', async (req, res) => {
     const campos = ['nome = ?', 'cpf = ?', 'email = ?', 'telefone = ?', 'funcoes = ?'];
     const valores = [nome, cpf, email, telefone, listaFuncoes.join(', ')];
     if (senha) {
-      campos.push('senha = ?');
+      campos.push('senha = ?', 'senha_provisoria = 1');
       valores.push(await bcrypt.hash(senha, 10));
     }
 
@@ -181,12 +184,11 @@ router.put('/funcionarios/:id', async (req, res) => {
     if (resultado.affectedRows === 0) {
       return res.status(404).json({ sucesso: false, mensagem: 'Funcionario nao encontrado.' });
     }
+    if (senha) esquecerUsuario('funcionario', req.params.id); // a troca obrigatória vale na hora
 
-    return res.status(200).json({
-      sucesso: true,
-      mensagem: 'Funcionario atualizado com sucesso!',
-      dados: { id: Number(req.params.id), nome, cpf, email, telefone, funcoes: listaFuncoes, perfil: 'funcionario' }
-    });
+    const dados = { id: Number(req.params.id), nome, cpf, email, telefone, funcoes: listaFuncoes, perfil: 'funcionario' };
+    if (senha) dados.senha_provisoria = true;
+    return res.status(200).json({ sucesso: true, mensagem: 'Funcionario atualizado com sucesso!', dados });
   } catch (erro) {
     if (erro.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ sucesso: false, mensagem: 'CPF ou E-mail ja cadastrado para outra pessoa.' });
@@ -263,6 +265,29 @@ router.post('/funcionarios/:id/reativar', async (req, res) => {
   } catch (erro) {
     console.error('Erro ao reativar funcionario:', erro);
     return res.status(500).json({ sucesso: false, mensagem: 'Erro ao reativar o funcionário.' });
+  }
+});
+
+// RESETAR SENHA (POST /api/funcionarios/:id/resetar-senha) - só administrador.
+// Gera uma senha provisória nova, mostrada uma única vez para o administrador passar ao
+// funcionário. A senha antiga para de valer e, no próximo login, ele é obrigado a trocar.
+router.post('/funcionarios/:id/resetar-senha', async (req, res) => {
+  try {
+    const provisoria = senhaProvisoria.gerar();
+    const [r] = await db.execute(
+      "UPDATE funcionarios SET senha = ?, senha_provisoria = 1 WHERE id = ? AND perfil = 'funcionario' AND ativo = 1",
+      [await bcrypt.hash(provisoria, 10), req.params.id]
+    );
+    if (r.affectedRows === 0) return res.status(404).json({ sucesso: false, mensagem: 'Funcionário não encontrado.' });
+    esquecerUsuario('funcionario', req.params.id); // se estiver logado, fica preso na troca na hora
+    return res.status(200).json({
+      sucesso: true,
+      senha_provisoria: provisoria,
+      mensagem: 'Senha resetada. Passe a senha provisória ao funcionário: no próximo login ele cria uma senha só dele.'
+    });
+  } catch (erro) {
+    console.error('Erro ao resetar a senha do funcionario:', erro);
+    return res.status(500).json({ sucesso: false, mensagem: 'Erro ao resetar a senha.' });
   }
 });
 

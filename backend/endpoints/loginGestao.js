@@ -9,6 +9,16 @@ const validar = require('../services/validacao');
 const { ErroNegocio } = require('../services/erros');
 const { equipe: acessoEquipe } = require('../services/acessoCliente');
 const { emailsPublicos } = require('../services/limitePorIp');
+const senhaProvisoria = require('../services/senhaProvisoria');
+const { esquecerUsuario } = require('../middleware/auth');
+
+// Token da sessão da equipe. trocar_senha só serve para a tela saber para onde ir:
+// quem barra as outras rotas é o middleware, olhando a coluna senha_provisoria no banco.
+const tokenDaEquipe = (usuario, trocarSenha = false) => jwt.sign(
+  { id: usuario.id, email: usuario.email, perfil: usuario.perfil, nome: usuario.nome, ...(trocarSenha ? { trocar_senha: true } : {}) },
+  JWT_SECRET,
+  { expiresIn: '8h' }
+);
 
 // Função assíncrona (async)
 router.post('/login-gestao', async (req, res) => {
@@ -60,11 +70,15 @@ router.post('/login-gestao', async (req, res) => {
     }
     limite.limparEmail('equipe', emailLimpo);
 
-    const token = jwt.sign(
-      { id: usuario.id, email: usuario.email, perfil: usuario.perfil, nome: usuario.nome },
-      JWT_SECRET,
-      { expiresIn: '8h' }
-    );
+    // Senha provisória (cadastro ou reset pelo administrador) ou senha antiga fraca, como "123":
+    // o funcionário entra, mas só consegue trocar a senha.
+    const trocarSenha = senhaProvisoria.precisaTrocar(usuario, senha);
+    if (trocarSenha && Number(usuario.senha_provisoria) !== 1) {
+      await db.execute('UPDATE funcionarios SET senha_provisoria = 1 WHERE id = ?', [usuario.id]);
+      esquecerUsuario('funcionario', usuario.id);
+    }
+
+    const token = tokenDaEquipe(usuario, trocarSenha);
 
     return res.status(200).json({
       sucesso: true,
@@ -76,7 +90,8 @@ router.post('/login-gestao', async (req, res) => {
         email: usuario.email,
         perfil: usuario.perfil,
         funcoes: usuario.funcoes || ''
-      }
+      },
+      trocar_senha: trocarSenha
     });
 
   } catch (erro) {
@@ -127,6 +142,7 @@ router.get('/acesso/equipe/link', async (req, res) => {
 router.post('/acesso/equipe/senha', async (req, res) => {
   try {
     const pessoa = await acessoEquipe.definirSenha(db, req.body?.token, req.body?.senha);
+    esquecerUsuario('funcionario', pessoa.id);
     limite.limparEmail('equipe', pessoa.email);
     res.status(200).json({ sucesso: true, mensagem: 'Senha trocada! Entre com a nova senha.' });
   } catch (erro) {
@@ -145,7 +161,7 @@ router.put('/funcionario/senha', async (req, res) => {
   }
   try {
     const novaSenha = validar.senha(req.body?.nova_senha);
-    const [[pessoa]] = await db.execute('SELECT senha FROM funcionarios WHERE id = ? AND ativo = 1', [id]);
+    const [[pessoa]] = await db.execute('SELECT id, nome, email, perfil, senha FROM funcionarios WHERE id = ? AND ativo = 1', [id]);
     if (!pessoa) return res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado.' });
     if (!senhaAtual || !(await bcrypt.compare(senhaAtual, pessoa.senha))) {
       limite.registrarFalha('troca-senha', String(id), req.ip);
@@ -154,9 +170,11 @@ router.put('/funcionario/senha', async (req, res) => {
     if (await bcrypt.compare(novaSenha, pessoa.senha)) {
       return res.status(400).json({ sucesso: false, mensagem: 'A nova senha precisa ser diferente da atual.' });
     }
-    await db.execute('UPDATE funcionarios SET senha = ? WHERE id = ?', [await bcrypt.hash(novaSenha, 10), id]);
+    await db.execute('UPDATE funcionarios SET senha = ?, senha_provisoria = 0 WHERE id = ?', [await bcrypt.hash(novaSenha, 10), id]);
+    esquecerUsuario('funcionario', id); // libera o resto do sistema na hora
     limite.limparEmail('troca-senha', String(id));
-    res.status(200).json({ sucesso: true, mensagem: 'Senha trocada com sucesso!' });
+    // Token novo, sem o aviso de troca obrigatória (a tela segue direto para o painel)
+    res.status(200).json({ sucesso: true, mensagem: 'Senha trocada com sucesso!', token: tokenDaEquipe(pessoa) });
   } catch (erro) {
     responderErro(res, erro, 'Erro ao trocar a senha:');
   }

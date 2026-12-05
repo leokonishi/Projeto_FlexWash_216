@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch, API_URL } from '../utils/api';
-import { Search, UserPlus, Users, Trash2, Check, Loader2, Wrench, Edit2, UserCog, RotateCcw } from 'lucide-react';
+import { Search, UserPlus, Users, Trash2, Check, Loader2, Wrench, Edit2, UserCog, RotateCcw, KeyRound } from 'lucide-react';
 import CabecalhoPagina, { Secao } from '../componentes/ui/CabecalhoPagina';
 import { aplicarMascaraCPF, aplicarMascaraTelefone, aplicarMascaraEmail, validarContato, senhaValida, REGRA_SENHA } from '../utils/mascaras';
 
@@ -194,6 +194,35 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
     }
   };
 
+  // Resetar senha: o backend gera uma senha provisória, mostrada só agora para o administrador
+  // passar ao funcionário. No próximo login ele é obrigado a criar uma senha própria.
+  const resetarNoServidor = async (id, nome) => {
+    try {
+      const resposta = await apiFetch(`${API_URL}/api/funcionarios/${id}/resetar-senha`, { method: 'POST' });
+      const json = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) throw new Error(json.mensagem || 'Erro ao resetar a senha.');
+      setFuncionarios((prev) => prev.map((f) => (f.id === id ? { ...f, senha_provisoria: true } : f)));
+      const provisoria = json.senha_provisoria;
+      navigator.clipboard?.writeText(provisoria).catch(() => {});
+      abrirAlerta?.(
+        'Senha provisória gerada',
+        <>
+          Passe esta senha para {nome}. Ela aparece só agora (já foi copiada):
+          <span className="my-3 block select-all rounded-xl bg-tinta-100 px-3 py-2.5 font-mono text-lg font-bold tracking-wider text-tinta-950">{provisoria}</span>
+          No próximo login, {nome.split(' ')[0]} vai ter que criar uma senha própria. A senha antiga já não funciona.
+        </>,
+        () => {},
+        'info'
+      );
+    } catch (erro) {
+      avisar('Não foi possível resetar a senha', erro.message, 'perigo');
+    }
+  };
+
+  const handleResetarSenha = (id, nome) => {
+    abrirAlerta?.('Resetar senha', `Gerar uma senha provisória para ${nome}? A senha atual dele para de funcionar na hora e, no próximo login, ele cria uma senha nova.`, () => resetarNoServidor(id, nome), 'aviso');
+  };
+
   const handleReativar = (id, nome) => {
     abrirAlerta?.('Reativar funcionário', `${nome} volta para a equipe e pode entrar no sistema de novo, com a mesma senha.`, () => reativarNoServidor(id), 'aviso');
   };
@@ -269,8 +298,13 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
             </div>
 
             {editando
-              ? campo('senha', 'Nova senha (opcional)', { type: 'password', placeholder: 'Deixe em branco para manter a atual', autoComplete: 'new-password', required: false, minLength: 8 })
-              : campo('senha', 'Senha de acesso', { type: 'password', placeholder: REGRA_SENHA, autoComplete: 'new-password', minLength: 8 })}
+              ? campo('senha', 'Nova senha provisória (opcional)', { type: 'password', placeholder: 'Deixe em branco para manter a atual', autoComplete: 'new-password', required: false, minLength: 8 })
+              : campo('senha', 'Senha provisória', { type: 'password', placeholder: REGRA_SENHA, autoComplete: 'new-password', minLength: 8 })}
+            <p className="-mt-2 text-xs text-tinta-500">
+              {editando && !formulario.senha
+                ? 'Ou use o botão de chave na lista para gerar uma senha provisória.'
+                : 'No primeiro login, o funcionário é obrigado a trocar por uma senha só dele.'}
+            </p>
 
             <button type="submit" className="fw-btn-primario w-full" disabled={enviando}>
               {enviando ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}
@@ -341,6 +375,11 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
                               <p className="min-w-28 font-semibold text-tinta-900">{func.nome}</p>
                               <p className="whitespace-nowrap text-xs text-tinta-500">{func.cpf}</p><p className="whitespace-nowrap text-xs text-tinta-500 sm:hidden">{func.telefone}</p>
                               <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">{chipsFuncoes(listaFuncoes)}</div>
+                              {!verInativos && func.senha_provisoria && (
+                                <p className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-ouro-50 px-1.5 py-0.5 text-[11px] font-semibold text-ouro-700" title="Ainda não trocou a senha provisória">
+                                  <KeyRound size={11} /> Senha provisória
+                                </p>
+                              )}
                               {verInativos && func.inativado_em && (
                                 <p className="whitespace-nowrap text-xs font-medium text-ouro-600">Inativo desde {new Date(func.inativado_em).toLocaleDateString('pt-BR')}</p>
                               )}
@@ -366,6 +405,9 @@ export default function GestaoFuncionarios({ abrirAlerta }) {
                           <div className="flex justify-end gap-1">
                           <button type="button" onClick={() => iniciarEdicao(func)} className="grid size-9 place-items-center rounded-lg text-tinta-400 hover:bg-tinta-100 hover:text-tinta-800" title="Editar" aria-label={`Editar ${func.nome}`}>
                             <Edit2 size={16} />
+                          </button>
+                          <button type="button" onClick={() => handleResetarSenha(func.id, func.nome)} className="grid size-9 place-items-center rounded-lg text-tinta-400 hover:bg-tinta-100 hover:text-tinta-800" title="Resetar senha" aria-label={`Resetar a senha de ${func.nome}`}>
+                            <KeyRound size={16} />
                           </button>
                           <button type="button" className="fw-btn-perigo" onClick={() => handleExcluir(func.id, func.nome)} title="Remover" aria-label={`Remover ${func.nome}`}>
                             <Trash2 size={16} />

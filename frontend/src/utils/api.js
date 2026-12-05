@@ -1,4 +1,4 @@
-import { lerToken, obterPerfil, encerrarSessao, rotaDeLogin } from './sessao';
+import { lerToken, obterPerfil, obterSessao, encerrarSessao, rotaDeLogin } from './sessao';
 
 // Endereço do backend. Em produção vem de VITE_API_URL (definida no painel da Vercel ANTES do
 // build); no computador cai no localhost. A barra final é removida para não gerar "//api".
@@ -28,6 +28,23 @@ export async function apiFetch(url, opcoes = {}) {
     const destino = rotaDeLogin(obterPerfil());
     encerrarSessao();
     window.location.assign(destino);
+  }
+
+  // Funcionário com senha provisória: o backend só libera a troca de senha
+  if (resposta.status === 403 && window.location.pathname !== '/gestao/trocar-senha') {
+    try {
+      const { codigo } = await resposta.clone().json();
+      if (codigo === 'TROCAR_SENHA') {
+        if (obterSessao()?.trocar_senha) {
+          window.location.assign('/gestao/trocar-senha');
+        } else {
+          // A senha foi resetada pelo administrador com a pessoa já logada: entra de novo
+          sessionStorage.setItem('aviso_login', 'Sua senha foi resetada pelo administrador. Entre com a senha provisória que ele passou.');
+          encerrarSessao();
+          window.location.assign('/gestao/login');
+        }
+      }
+    } catch { /* sem corpo JSON */ }
   }
 
   return resposta;

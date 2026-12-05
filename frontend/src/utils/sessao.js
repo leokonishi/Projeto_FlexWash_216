@@ -20,7 +20,10 @@ export function obterSessao() {
     if (!payload.perfil) return null;
     if (payload.exp && payload.exp * 1000 <= Date.now()) return null;
 
-    return { id: payload.id, email: payload.email, perfil: payload.perfil, nome: payload.nome || '', exp: payload.exp };
+    return {
+      id: payload.id, email: payload.email, perfil: payload.perfil, nome: payload.nome || '', exp: payload.exp,
+      trocar_senha: payload.trocar_senha === true // funcionário com senha provisória (ver TrocarSenhaObrigatoria)
+    };
   } catch {
     return null;
   }
