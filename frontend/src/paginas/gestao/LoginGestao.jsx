@@ -83,6 +83,13 @@ export default function LoginGestao() {
       localStorage.setItem('token_flexwash', resultado.token);
       localStorage.setItem('perfil_flexwash', resultado.usuario.perfil);
 
+      // Senha provisória (primeiro login ou senha resetada): cria a própria senha antes do painel.
+      // A senha digitada vai só na memória da navegação, para não pedir de novo.
+      if (resultado.trocar_senha) {
+        navigate('/gestao/trocar-senha', { state: { senhaAtual: senha } });
+        return;
+      }
+
       // Redireciona TODO MUNDO para a rota unificada
       navigate('/gestao');
 

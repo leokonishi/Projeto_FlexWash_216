@@ -57,7 +57,9 @@ function criarAcesso({ tipo, tabela, caminho, validade, horas, textos }) {
   async function definirSenha(db, token, novaSenha) {
     const pessoa = await pessoaDoToken(db, token);
     const senha = validar.senha(novaSenha);
-    await db.execute(`UPDATE ${tabela} SET senha = ? WHERE id = ?`, [await bcrypt.hash(senha, 10), pessoa.id]);
+    // Na equipe, criar a senha pelo link também encerra a senha provisória
+    const extra = tabela === 'funcionarios' ? ', senha_provisoria = 0' : '';
+    await db.execute(`UPDATE ${tabela} SET senha = ?${extra} WHERE id = ?`, [await bcrypt.hash(senha, 10), pessoa.id]);
     return pessoa;
   }
 

@@ -9,6 +9,7 @@ import PaginaCliente from './paginas/PaginaCliente';
 import Historico from './paginas/Historico';
 
 import LoginGestao from './paginas/gestao/LoginGestao';
+import TrocarSenhaObrigatoria from './paginas/gestao/TrocarSenhaObrigatoria';
 import EsqueletoAdmin from './paginas/pagina_admin'; // Este é o seu painel principal
 import RotaProtegida from './rotas_protegidas';
 import AvisoServidor from './componentes/ui/AvisoServidor';
@@ -51,6 +52,7 @@ export default function App() {
         />
         <Route path="/gestao/login" element={<LoginGestao />} />
         <Route path="/gestao/definir-senha" element={<DefinirSenha area="equipe" />} />
+        <Route path="/gestao/trocar-senha" element={<TrocarSenhaObrigatoria />} />
         <Route
           path="/gestao/historico"
           element={

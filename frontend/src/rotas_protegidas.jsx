@@ -12,6 +12,11 @@ export default function RotaProtegida({ children, perfisPermitidos }) {
     return <Navigate to={soCliente ? '/cliente/login' : '/gestao/login'} replace />;
   }
 
+  // Funcionário com senha provisória: só sai daqui depois de criar a própria senha
+  if (sessao.trocar_senha) {
+    return <Navigate to="/gestao/trocar-senha" replace />;
+  }
+
   if (perfisPermitidos && !perfisPermitidos.includes(sessao.perfil)) {
     return <Navigate to={sessao.perfil === 'cliente' ? '/cliente' : '/gestao'} replace />;
   }

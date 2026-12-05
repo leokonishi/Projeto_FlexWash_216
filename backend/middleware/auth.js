@@ -9,26 +9,39 @@ const { JWT_SECRET } = require('../config/jwt');
 
 // Cache curto para não consultar o banco em toda requisição do mesmo usuário
 const CACHE_MS = 15 * 1000;
-const cache = new Map(); // 'cliente:12' | 'equipe:3' -> { perfil, ate }
+const cache = new Map(); // 'cliente:12' | 'equipe:3' -> { perfil, trocarSenha, ate }
 
 const chave = (perfil, id) => `${perfil === 'cliente' ? 'cliente' : 'equipe'}:${id}`;
 
-async function perfilAtual(perfil, id) {
+// Situação atual da pessoa no banco: { perfil, trocarSenha } (perfil null = sem acesso)
+async function situacaoAtual(perfil, id) {
   const k = chave(perfil, id);
   const guardado = cache.get(k);
-  if (guardado && guardado.ate > Date.now()) return guardado.perfil;
+  if (guardado && guardado.ate > Date.now()) return guardado;
 
   let atual = null;
+  let trocarSenha = false;
   if (perfil === 'cliente') {
     const [[linha]] = await db.execute('SELECT id FROM clientes WHERE id = ? AND ativo = 1', [id]);
     atual = linha ? 'cliente' : null;
   } else {
-    const [[linha]] = await db.execute('SELECT perfil FROM funcionarios WHERE id = ? AND ativo = 1', [id]);
+    const [[linha]] = await db.execute('SELECT perfil, senha_provisoria FROM funcionarios WHERE id = ? AND ativo = 1', [id]);
     atual = linha ? String(linha.perfil || '').toLowerCase() : null;
+    // Só o funcionário fica preso na troca de senha; o administrador nunca é travado
+    trocarSenha = atual === 'funcionario' && Number(linha?.senha_provisoria) === 1;
   }
-  cache.set(k, { perfil: atual, ate: Date.now() + CACHE_MS });
-  return atual;
+  const situacao = { perfil: atual, trocarSenha, ate: Date.now() + CACHE_MS };
+  cache.set(k, situacao);
+  return situacao;
 }
+
+async function perfilAtual(perfil, id) {
+  return (await situacaoAtual(perfil, id)).perfil;
+}
+
+// Com senha provisória, a única rota liberada é a de trocar a própria senha
+const ROTAS_DA_TROCA = new Set(['PUT /api/funcionario/senha']);
+const MENSAGEM_TROCAR_SENHA = 'Antes de continuar, troque a senha provisória por uma senha só sua.';
 
 // Chamar ao excluir ou mudar o perfil de alguém (efeito imediato, sem esperar o cache)
 function esquecerUsuario(perfil, id) {
@@ -63,9 +76,13 @@ async function verificarToken(req, res, next) {
   }
 
   try {
-    const perfil = await perfilAtual(decodificado.perfil, decodificado.id);
+    const { perfil, trocarSenha } = await situacaoAtual(decodificado.perfil, decodificado.id);
     if (!perfil) {
       return res.status(401).json({ sucesso: false, mensagem: 'Seu acesso foi encerrado. Fale com o administrador.' });
+    }
+    const rota = `${req.method} ${String(req.originalUrl || '').split('?')[0].replace(/\/+$/, '')}`;
+    if (trocarSenha && !ROTAS_DA_TROCA.has(rota)) {
+      return res.status(403).json({ sucesso: false, codigo: 'TROCAR_SENHA', mensagem: MENSAGEM_TROCAR_SENHA });
     }
     req.usuarioLogado = { ...decodificado, perfil };
     next();
@@ -78,3 +95,4 @@ async function verificarToken(req, res, next) {
 module.exports = verificarToken;
 module.exports.esquecerUsuario = esquecerUsuario;
 module.exports.perfilAtual = perfilAtual;
+module.exports.MENSAGEM_TROCAR_SENHA = MENSAGEM_TROCAR_SENHA;
