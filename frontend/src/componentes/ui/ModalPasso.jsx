@@ -35,7 +35,7 @@ export default function ModalPasso({ passo, titulo, subtitulo, aoFechar, aoVolta
                   Passo {passo} de {PASSOS.length} · {PASSOS[passo - 1]}
                 </p>
               )}
-              <h2 className="truncate text-lg font-bold text-tinta-950 sm:text-xl">{titulo}</h2>
+              <h2 className="text-lg font-bold leading-snug sm:truncate text-tinta-950 sm:text-xl">{titulo}</h2>
             </div>
             <button type="button" onClick={aoFechar} className="-mr-2 grid size-10 place-items-center rounded-full text-tinta-500 hover:bg-tinta-100 hover:text-tinta-900" aria-label="Fechar">
               <X size={20} />

@@ -186,7 +186,7 @@ export default function Historico({ abrirAlerta }) {
         ) : (
           <>
           {/* Celular: um cartão por atendimento (a tabela não cabe na tela) */}
-          <ul className="divide-y divide-tinta-100 md:hidden print:hidden">
+          <ul className="divide-y divide-tinta-100 xl:hidden print:hidden">
             {historico.map(item => (
               <li key={item.id} className="px-4 py-3.5">
                 <div className="flex items-start justify-between gap-3">
@@ -219,7 +219,7 @@ export default function Historico({ abrirAlerta }) {
             ))}
           </ul>
 
-          <div className="hidden overflow-x-auto md:block print:block">
+          <div className="hidden overflow-x-auto xl:block print:block">
             <table className="fw-tabela">
               <thead>
                 <tr>
@@ -244,10 +244,10 @@ export default function Historico({ abrirAlerta }) {
                       )}
                     </td>
                     <td>
-                      <p className="whitespace-nowrap font-semibold text-tinta-900">{item.marca} {item.modelo}</p>
+                      <p className="min-w-36 font-semibold text-tinta-900">{item.marca} {item.modelo}</p>
                       <div className="mt-1 flex items-center gap-2 text-xs text-tinta-500"><span className="fw-placa">{item.placa}</span> {item.porte}</div>
                     </td>
-                    <td className="whitespace-nowrap">{item.cliente_nome}</td>
+                    <td className="min-w-32">{item.cliente_nome}</td>
                     <td>
                       <p className="font-medium text-tinta-800">{item.pacote_nome || 'Serviço avulso'}</p>
                       {item.servicos_extras && <p className="text-xs text-verde-700">+ {item.servicos_extras}</p>}
