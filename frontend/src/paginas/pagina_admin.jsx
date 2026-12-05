@@ -1,6 +1,6 @@
 import React, { useState, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, Users, History, Package, Truck, UserCog, LogOut, Ticket, Wallet, CalendarDays, CheckCircle2, X, KeyRound } from 'lucide-react';
+import { LayoutGrid, Users, History, Package, Truck, UserCog, LogOut, Ticket, Wallet, CalendarDays, CheckCircle2, X, KeyRound, Car, Star } from 'lucide-react';
 
 // Importação dos Componentes Filhos (Padrão de Arquitetura Limpa)
 import DashboardInicio from '../componentes/DashboardInicio';
@@ -13,6 +13,10 @@ const GestaoLevaTras = lazy(() => import('./GestaoLevaTras'));
 import Historico from './Historico';
 import Comissoes from './Comissoes';
 import GestaoAgenda from './GestaoAgenda';
+import GestaoVeiculos from './GestaoVeiculos';
+import Avaliacoes from './Avaliacoes';
+import { useAlertasDevolucao } from '../hooks/useAlertasDevolucao';
+import AlertasDevolucao from '../componentes/AlertasDevolucao';
 import ModalConfirmacao from '../componentes/ModalConfirmacao';
 import ModalMinhaSenha from '../componentes/ModalMinhaSenha';
 import Logo from '../componentes/ui/Logo';
@@ -22,8 +26,10 @@ import { obterPerfil, obterSessao, encerrarSessao } from '../utils/sessao';
 const ABAS = [
   { id: 'inicio', nome: 'Pátio', icone: LayoutGrid },
   { id: 'clientes', nome: 'Clientes', icone: Users },
+  { id: 'veiculos', nome: 'Veículos', icone: Car },
   { id: 'historico', nome: 'Histórico', icone: History },
   { id: 'comissoes', nome: 'Comissões', icone: Wallet },
+  { id: 'avaliacoes', nome: 'Avaliações', icone: Star },
   { id: 'servicos', nome: 'Serviços', nomeLongo: 'Serviços e valores', icone: Package, admin: true },
   { id: 'agenda', nome: 'Agenda', icone: CalendarDays, admin: true },
   { id: 'promocoes', nome: 'Promoções', nomeLongo: 'Fidelidade e promoções', icone: Ticket, admin: true },
@@ -41,6 +47,8 @@ export default function PaginaAdmin() {
   const nomeUsuario = sessao?.nome || sessao?.email || 'Equipe Flex';
   const iniciais = (sessao?.nome || sessao?.email || 'F').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
   const abasVisiveis = ABAS.filter(a => !a.admin || ehAdmin);
+  // Devoluções recusadas pelo cliente: faixa de alerta no topo (só administrador)
+  const [alertasDevolucao, buscarAlertasDevolucao] = useAlertasDevolucao(ehAdmin);
 
   // --- CONTROLE GLOBAL DO MODAL DE ALERTA ---
   // Fecha antes de executar a ação: assim a ação pode abrir outro alerta (erro, 2ª confirmação) sem ele sumir.
@@ -168,11 +176,19 @@ export default function PaginaAdmin() {
 
         {/* Conteúdo */}
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+          {ehAdmin && abaAtiva !== 'avaliacoes' && (
+            <AlertasDevolucao alertas={alertasDevolucao} buscar={buscarAlertasDevolucao} aoAbrir={() => setAbaAtiva('avaliacoes')} />
+          )}
+
           {abaAtiva === 'inicio' && <DashboardInicio perfilUsuario={perfilUsuario} abrirAlerta={abrirAlerta} />}
 
           {abaAtiva === 'clientes' && <GestaoClientes abrirAlerta={abrirAlerta} />}
 
+          {abaAtiva === 'veiculos' && <GestaoVeiculos abrirAlerta={abrirAlerta} />}
+
           {abaAtiva === 'historico' && <Historico abrirAlerta={abrirAlerta} />}
+
+          {abaAtiva === 'avaliacoes' && <Avaliacoes abrirAlerta={abrirAlerta} aoMudarAlertas={buscarAlertasDevolucao} />}
 
           {abaAtiva === 'comissoes' && <Comissoes abrirAlerta={abrirAlerta} />}
 

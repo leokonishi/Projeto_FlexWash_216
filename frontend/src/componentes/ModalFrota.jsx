@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trash2, Car, Plus, Edit2, Check } from 'lucide-react';
 import ModalPasso from './ui/ModalPasso';
+import ModalTransferirVeiculo from './ModalTransferirVeiculo';
 import { aplicarMascaraPlaca } from '../utils/mascaras';
 import { useModelosFipe } from '../hooks/useModelosFipe';
 import { apiFetch, API_URL } from '../utils/api';
@@ -23,8 +24,15 @@ export default function ModalFrota({ cliente, fecharModal, abrirAlerta, atualiza
   const [porte, setPorte] = useState('Médio');
   const [editandoId, setEditandoId] = useState(null); // null = adicionando um veículo novo
   const [salvando, setSalvando] = useState(false);
+  // Placa já cadastrada em outro cliente: oferece trazer o carro para este (venda)
+  const [transferindo, setTransferindo] = useState(null);
 
   const modelosFipe = useModelosFipe(listaMarcas, marca);
+
+  const recarregarVeiculos = async () => {
+    const res = await apiFetch(`${API_URL}/api/clientes/${cliente.id}/veiculos`);
+    if (res.ok) setVeiculos(await res.json());
+  };
 
   useEffect(() => {
     const buscarDados = async () => {
@@ -104,6 +112,14 @@ export default function ModalFrota({ cliente, fecharModal, abrirAlerta, atualiza
 
         // REFRESH: Avisa a tela de trás (tabela de clientes) para atualizar o contador
         if (atualizarClientes) atualizarClientes();
+      } else if (!editando && dados.dono) {
+        const { dono } = dados;
+        abrirAlerta(
+          'Placa já cadastrada',
+          `O ${dono.marca} ${dono.modelo} (${dono.placa}) está no nome de ${dono.cliente_nome}. Se ele vendeu o carro para ${cliente.nome}, transfira: o histórico de lavagens é mantido.`,
+          () => setTransferindo({ id: dono.veiculo_id, marca: dono.marca, modelo: dono.modelo, placa: dono.placa, cliente_id: dono.cliente_id, cliente_nome: dono.cliente_nome }),
+          'aviso'
+        );
       } else {
         abrirAlerta('Atenção', dados.erro || 'Não foi possível salvar o veículo.', () => {}, 'erro');
       }
@@ -156,6 +172,7 @@ export default function ModalFrota({ cliente, fecharModal, abrirAlerta, atualiza
   const marcaForaDaLista = marca && listaMarcas.length > 0 && !listaMarcas.some(m => m.nome === marca);
 
   return (
+    <>
     <ModalPasso
       titulo={`Frota de ${cliente.nome.split(' ')[0]}`}
       subtitulo={`${veiculos.length} ${veiculos.length === 1 ? 'veículo registrado' : 'veículos registrados'}`}
@@ -250,5 +267,19 @@ export default function ModalFrota({ cliente, fecharModal, abrirAlerta, atualiza
         </div>
       </div>
     </ModalPasso>
+      {transferindo && (
+        <ModalTransferirVeiculo
+          veiculo={transferindo}
+          destinoInicial={cliente}
+          abrirAlerta={abrirAlerta}
+          aoFechar={() => setTransferindo(null)}
+          aoTransferir={() => {
+            limparFormulario();
+            recarregarVeiculos().catch(() => {});
+            if (atualizarClientes) atualizarClientes();
+          }}
+        />
+      )}
+    </>
   );
 }
